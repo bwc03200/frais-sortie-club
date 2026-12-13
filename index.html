@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frais de sortie du club</title>
+<meta name="claude:search" content="Application pour partager les frais d'une sortie de club moto : carburant ou électricité de chaque véhicule, péages, hôtel et repas. Elle calcule qui doit combien à qui avec le moins de virements possible. Utilisable sur téléphone, dans l'esprit de Tricount ou Splitwise, avec un calcul de coût de trajet par véhicule.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{ /* layout: une colonne, récapitulatif en premier, réglages en dessous */
+  --bg:#eef3f9; --surface:#ffffff; --ink:#101D49; --muted:#515d7e; --line:#cfd9e8;
+  --accent:#101D49; --accent-ink:#101D49; --on-accent:#ffffff; --hi:#F7EB4F; --on-hi:#101D49; --good:#0f7a43; --bad:#b42318; --soft:#dce9f7;
+  --display:'Inter',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1230;--surface:#101D49;--ink:#f1f5fb;--muted:#a9b6d3;--line:#25356b;--accent:#82B0DB;--accent-ink:#82B0DB;--on-accent:#101D49;--hi:#F7EB4F;--on-hi:#101D49;--good:#7fe3ae;--bad:#ff8a95;--soft:#17275c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1230;--surface:#101D49;--ink:#f1f5fb;--muted:#a9b6d3;--line:#25356b;--accent:#82B0DB;--accent-ink:#82B0DB;--on-accent:#101D49;--hi:#F7EB4F;--on-hi:#101D49;--good:#7fe3ae;--bad:#ff8a95;--soft:#17275c;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:.01em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111d47">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frais club">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+</head>
+<body>
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 56px;display:flex;flex-direction:column;gap:18px}
+.kicker{font-family:var(--display);font-weight:600;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:2rem;line-height:1.05;font-weight:700}
+.lead{color:var(--muted);margin:6px 0 0;max-width:60ch}
+.banner{background:var(--soft);border-left:4px solid var(--hi);padding:10px 12px;border-radius:6px;font-size:.92rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+h2{font-size:1.3rem;font-weight:700}
+h3{font-size:1.05rem;font-weight:600}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+label,legend{font-size:.82rem;color:var(--muted);font-weight:500}
+input[type=text],input[type=date],select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,.pick input:focus-visible+span{outline:3px solid var(--accent);outline-offset:1px}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button.ghost{border-color:transparent;color:var(--muted);padding:8px 10px}
+button.danger{color:var(--bad)}
+.total{background:var(--hi);color:var(--on-hi);border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.total small{display:block;font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.big{font-family:var(--display);font-weight:700;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.mid{font-family:var(--display);font-weight:700;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.people-list{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border-radius:999px;padding:0 4px 0 14px;min-height:40px}
+.chip button{min-height:40px;min-width:40px;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.2rem;line-height:1}
+.add-row{display:flex;gap:8px}
+.add-row input{flex:1}
+table.bal{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.bal th{font-size:.78rem;font-weight:500;color:var(--muted);text-align:right;padding:0 0 6px}
+.bal th:first-child,.bal td:first-child{text-align:left}
+.bal td{padding:9px 0;border-top:1px solid var(--line);text-align:right}
+.bal td:first-child{font-weight:600}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:.88rem;white-space:nowrap}
+.pill.plus{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.pill.minus{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.pill.zero{background:var(--soft);color:var(--muted)}
+.transfers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.transfers li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--soft);border-radius:8px;font-variant-numeric:tabular-nums}
+.transfers b{font-family:var(--display);font-size:1.1rem}
+.warn{color:var(--bad);font-size:.9rem;margin:0}
+.muted{color:var(--muted);font-size:.9rem;margin:0}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pick{position:relative}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pick span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.pick input:checked+span{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.veh-head{display:flex;gap:8px;align-items:center}
+.veh-head input{font-family:var(--display);font-size:1.15rem;font-weight:600}
+.meta{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:.92rem;font-variant-numeric:tabular-nums;margin:0}
+h2{display:flex;align-items:center;gap:10px}
+.step{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:1rem}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--accent-ink);font-weight:600;min-height:32px;display:flex;align-items:center}
+summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:var(--accent-ink)}
+textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:.9rem}
+</style>
+
+<main class="wrap">
+  <header>
+    <div class="kicker">Club moto</div>
+    <h1>Frais de sortie</h1>
+    <p class="lead">Dites qui part, où vous allez et qui conduit. L'appli calcule le coût du trajet et vous dit qui doit combien à qui.</p>
+  </header>
+
+  <div class="banner" id="exampleBanner" hidden>Exemple de démonstration (noms et montants inventés). Touchez « Nouvelle sortie » en bas de page pour repartir de zéro.</div>
+
+  <section class="card" aria-labelledby="h-people">
+    <h2 id="h-people"><span class="step">1</span>Qui part ?</h2>
+    <div class="people-list" id="people"></div>
+    <form class="add-row" id="addPersonForm">
+      <input id="newPerson" type="text" placeholder="Prénom" aria-label="Prénom du participant à ajouter" autocomplete="off">
+      <button type="submit" class="primary">Ajouter</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="h-trip">
+    <h2 id="h-trip"><span class="step">2</span>Où allez-vous ?</h2>
+    <div class="grid">
+      <div class="field" style="grid-column:1/-1"><label for="tollDest">Destination (départ de Vichy)</label><select id="tollDest"></select></div>
+      <div class="field" id="cityWrap" hidden style="grid-column:1/-1"><label for="tollCity">Nom de la ville</label><input id="tollCity" type="text" list="cityList" autocomplete="off" placeholder="Ex. Cahors, Albi, Vannes…"><datalist id="cityList"></datalist></div>
+      <div class="field"><label for="tollRt">Trajet</label><select id="tollRt"><option value="ar">Aller-retour</option><option value="as">Aller simple</option></select></div>
+      <div class="field"><label for="tripKm">Distance totale (km)</label><input id="tripKm" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div class="field" id="cKnownWrap" hidden style="grid-column:1/-1"><label for="tollCKnown">Péage aller simple en voiture (€), lu sur votre GPS ou Mappy</label><input id="tollCKnown" type="text" inputmode="decimal" autocomplete="off" placeholder="si vous le connaissez"></div>
+      <div class="field" id="cKmWrap" hidden><label for="tollCKm">Sinon : km d'autoroute (aller simple)</label><input id="tollCKm" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div class="field" id="cRateWrap" hidden><label for="tollCRate">Prix au km (€)</label><input id="tollCRate" type="text" inputmode="decimal" autocomplete="off" placeholder="0,10"></div>
+    </div>
+    <p class="meta" id="tollInfo"></p>
+    <details>
+      <summary>Réglages avancés</summary>
+      <div class="grid" style="margin-top:12px">
+        <div class="field"><label for="tripName">Nom de la sortie</label><input id="tripName" type="text" autocomplete="off"></div>
+        <div class="field"><label for="tripDate">Date</label><input id="tripDate" type="date"></div>
+        <div class="field"><label for="tollRoute">Itinéraire</label><select id="tollRoute"><option value="auto">Avec autoroute</option><option value="free">Sans péage</option></select></div>
+        <div class="field"><label for="tripWear">Usure du véhicule (€ par km)</label><input id="tripWear" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div class="field" style="grid-column:1/-1"><label for="tripMode">Qui paie les frais des véhicules ?</label><select id="tripMode"><option value="all">Tous les participants ensemble</option><option value="occ">Seulement les passagers de chaque véhicule</option></select></div>
+      </div>
+      <p class="muted" style="margin-top:10px">Les péages sont des estimations pour une voiture (classe 1) relevées en mai 2026 sur distanceenvoiture.fr ; la moto paie environ 60 % de ce tarif. Vérifiez avant le départ, par exemple sur le <a href="https://www.vinci-autoroutes.com/fr/conseils/autoroute-mode-demploi/tarifs-peage-vinci-autoroutes/">calculateur Vinci Autoroutes</a>.</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="h-veh" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2 id="h-veh"><span class="step">3</span>Qui conduit quoi ?</h2><button type="button" class="primary" id="addVeh">Ajouter un véhicule</button></div>
+    <div id="vehicles" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <section aria-labelledby="h-exp" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-head"><h2 id="h-exp"><span class="step">4</span>Autres dépenses</h2><button type="button" id="addExp">Ajouter une dépense</button></div>
+    <p class="muted">Hôtel, repas, remorque… Facultatif.</p>
+    <div id="expenses" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-recap">
+    <h2 id="h-recap"><span class="step">✓</span>Résultat</h2>
+    <div class="total">
+      <div><small>Total de la sortie</small><span class="big" id="total">0,00 €</span></div>
+      <div><small>Par personne en moyenne</small><span class="mid" id="avg">–</span></div>
+    </div>
+    <div id="transfers"></div>
+    <div id="warns"></div>
+    <details>
+      <summary>Voir le détail par personne</summary>
+      <div class="scroll" style="margin-top:10px"><table class="bal" id="balTable"></table></div>
+    </details>
+    <div class="add-row">
+      <button type="button" class="primary" id="copyBtn">Copier le récapitulatif</button>
+    </div>
+    <div id="copyOut"></div>
+  </section>
+
+  <section class="card">
+    <p class="muted">Les données restent enregistrées sur cet appareil. Pour les partager avec le groupe, copiez le récapitulatif et collez-le dans votre messagerie.</p>
+    <div class="add-row"><button type="button" class="danger" id="resetBtn">Nouvelle sortie</button><button type="button" id="exampleBtn">Voir un exemple</button></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var KEY='frais-sortie-club-v2';
+  var mem=null;
+  var $=function(s){return document.querySelector(s)};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var num=function(x){var n=parseFloat(String(x==null?'':x).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0};
+  var fmtEur=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+  var fmtKm=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+  var toC=function(x){return Math.round(x*100)};
+  var eur=function(c){return fmtEur.format(c/100)};
+  var uid=function(){return Math.random().toString(36).slice(2,9)};
+
+  var TYPES={
+    essence:{label:'Essence',conso:6.5,prix:1.85,cl:'Consommation (litres aux 100 km)',pl:'Prix du litre (€)'},
+    diesel:{label:'Diesel',conso:5.5,prix:1.75,cl:'Consommation (litres aux 100 km)',pl:'Prix du litre (€)'},
+    electrique:{label:'Électrique',conso:17,prix:0.35,cl:'Consommation (kWh aux 100 km)',pl:'Prix du kWh (€)'},
+    phev:{label:'Hybride rechargeable',conso:6.5,prix:1.85,cl:'Consommation essence (litres aux 100 km)',pl:'Prix du litre (€)',consElec:18,prixKwh:0.30,partElec:30},
+    moto:{label:'Moto',conso:5.5,prix:1.85,cl:'Consommation (litres aux 100 km)',pl:'Prix du litre (€)'}
+  };
+
+  function seed(){
+    return {
+      example:true,
+      trip:{name:'Sortie Mâcon',date:'',km:'640',usure:'',mode:'all'},
+      people:[{id:'p1',name:'Pierre'},{id:'p2',name:'Marc'},{id:'p3',name:'Julien'},{id:'p4',name:'Sophie'}],
+      vehicles:[
+        {id:'v1',name:'Citroën C5 Aircross',driver:'p1',type:'essence',conso:'6.5',prix:'1.95',tolls:'68.40',other:'',real:'',km:'',occ:['p1','p4']},
+        {id:'v2',name:'Tesla Model 3',driver:'p2',type:'electrique',conso:'16',prix:'0.45',tolls:'68.40',other:'',real:'',km:'',occ:['p2','p3']}
+      ],
+      expenses:[
+        {id:'e1',label:'Hôtel, 2 nuits',amount:'240',payer:'p2',split:['p1','p2','p3','p4']},
+        {id:'e2',label:'Repas du samedi soir',amount:'118.50',payer:'p1',split:['p1','p2','p3','p4']}
+      ]
+    };
+  }
+  function load(){
+    try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&o.trip&&o.people&&o.vehicles&&o.expenses)return o;}}catch(e){}
+    return mem;
+  }
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){try{mem=JSON.parse(JSON.stringify(S));}catch(e2){}}
+  }
+  function blank(){return {example:false,trip:{name:'',date:'',km:'',usure:'',mode:'all'},people:[],vehicles:[],expenses:[]};}
+  var S=load()||blank();
+  if(!S.trip.mode)S.trip.mode='all';
+  function occOf(v){
+    if(S.trip.mode==='all')return S.people.map(function(p){return p.id});
+    var ids=S.people.map(function(p){return p.id});
+    return (v.occ||[]).filter(function(id){return ids.indexOf(id)>-1});
+  }
+
+  /* ---------- péages estimés (aller simple depuis Vichy, voiture classe 1) ---------- */
+  var DEST=[
+    {g:'Centre et Rhône-Alpes',k:'macon',n:'Mâcon (71)',c:0,m:0,km:145,note:'Par la route nationale RCEA, gratuite. Le trajet par autoroute est plus long et payant : non chiffré ici.'},
+    {g:'Centre et Rhône-Alpes',k:'bourges',n:'Bourges (18)',c:15.0,m:null,km:180},
+    {g:'Centre et Rhône-Alpes',k:'stetienne',n:'Saint-Étienne (42)',c:9.4,m:6.0,km:146},
+    {g:'Centre et Rhône-Alpes',k:'lyon',n:'Lyon (69)',c:14.0,m:8.3,km:168,note:'Environ 5,60 € par l\'itinéraire le moins cher.'},
+    {g:'Centre et Rhône-Alpes',k:'grenoble',n:'Grenoble (38)',c:27.7,m:null,km:273},
+    {g:'Centre et Rhône-Alpes',k:'valence',n:'Valence (26)',c:18.4,m:11.7,km:null},
+    {g:'Paris, Nord et Belgique',k:'paris',n:'Paris',c:14.2,m:9.3,km:361,note:'Itinéraire le moins cher. Environ 39,60 € par l\'autoroute complète.'},
+    {g:'Paris, Nord et Belgique',k:'rouen',n:'Rouen (76)',c:45.1,m:null,km:496},
+    {g:'Paris, Nord et Belgique',k:'lille',n:'Lille (59)',c:33.1,m:null,km:582},
+    {g:'Paris, Nord et Belgique',k:'belgique',n:'Bruxelles et Belgique (via Lille)',c:33.1,m:null,km:700,note:'Péage français jusqu\'à la frontière. En Belgique, les autoroutes sont gratuites pour les voitures et les motos (une vignette numérique pour les voitures est prévue au 1er mai 2027). Seul le tunnel Liefkenshoek à Anvers est payant. Un autre itinéraire, par Reims, change le montant : utilisez « Autre destination » pour le saisir.'},
+    {g:'Est',k:'dijon',n:'Dijon (21)',c:6.3,m:null,km:224},
+    {g:'Est',k:'troyes',n:'Troyes (10)',c:24.5,m:null,km:380},
+    {g:'Est',k:'nancy',n:'Nancy (54)',c:25.2,m:15.0,km:436},
+    {g:'Est',k:'mulhouse',n:'Mulhouse (68)',c:24.2,m:null,km:410},
+    {g:'Est',k:'colmar',n:'Colmar (68)',c:24.2,m:14.3,km:450},
+    {g:'Est',k:'strasbourg',n:'Strasbourg (67)',c:24.2,m:14.3,km:null},
+    {g:'Ouest et Bretagne',k:'tours',n:'Tours (37)',c:31.7,m:null,km:327},
+    {g:'Ouest et Bretagne',k:'nantes',n:'Nantes (44)',c:54.8,m:33.4,km:520},
+    {g:'Ouest et Bretagne',k:'rennes',n:'Rennes (35)',c:44.4,m:27.2,km:559},
+    {g:'Ouest et Bretagne',k:'quimper',n:'Quimper (29)',c:54.8,m:33.4,km:744,note:'Les voies express bretonnes sont gratuites : le péage est le même qu\'à Nantes.'},
+    {g:'Ouest et Bretagne',k:'brest',n:'Brest (29)',c:54.8,m:33.4,km:811},
+    {g:'Sud-Ouest',k:'bordeaux',n:'Bordeaux (33)',c:43.2,m:null,km:418},
+    {g:'Sud-Ouest',k:'montauban',n:'Montauban (82)',c:38.9,m:null,km:370,note:'Proche de Toulouse, sans chiffre direct pour Toulouse.'},
+    {g:'Sud-Ouest',k:'pau',n:'Pau (64)',c:54.8,m:null,km:612},
+    {g:'Sud et Méditerranée',k:'montpellier',n:'Montpellier (34)',c:17.7,m:10.6,km:397,note:'Par le viaduc de Millau.'},
+    {g:'Sud et Méditerranée',k:'perpignan',n:'Perpignan (66)',c:28.2,m:null,km:498},
+    {g:'Sud et Méditerranée',k:'nimes',n:'Nîmes (30)',c:36.2,m:null,km:415},
+    {g:'Sud et Méditerranée',k:'avignon',n:'Avignon (84)',c:32.6,m:null,km:392},
+    {g:'Sud et Méditerranée',k:'marseille',n:'Marseille et Aix (13)',c:37.5,m:23.0,km:460},
+    {g:'Sud et Méditerranée',k:'nice',n:'Nice (06)',c:58.7,m:36.0,km:634}
+  ];
+  var CITIES=[['Moulins','03',46.566,3.333],['Montluçon','03',46.340,2.603],['Clermont-Ferrand','63',45.777,3.087],['Thiers','63',45.857,3.547],['Riom','63',45.894,3.113],['Issoire','63',45.544,3.249],['Le Puy-en-Velay','43',45.043,3.885],['Aurillac','15',44.926,2.444],['Saint-Flour','15',45.034,3.091],['Roanne','42',46.034,4.068],['Villefranche-sur-Saône','69',45.990,4.719],['Bourg-en-Bresse','01',46.205,5.226],['Chambéry','73',45.564,5.917],['Annecy','74',45.899,6.129],['Genève','CH',46.204,6.143],['Albertville','73',45.676,6.392],['Chamonix','74',45.924,6.869],['Gap','05',44.559,6.079],['Briançon','05',44.899,6.644],['Vienne','38',45.525,4.874],['Montélimar','26',44.558,4.751],['Orange','84',44.138,4.808],['Digne-les-Bains','04',44.092,6.236],['Toulon','83',43.124,5.928],['Cannes','06',43.553,7.017],['Saint-Tropez','83',43.272,6.640],['Arles','13',43.677,4.628],['Béziers','34',43.344,3.215],['Narbonne','11',43.184,3.003],['Carcassonne','11',43.213,2.349],['Toulouse','31',43.604,1.444],['Albi','81',43.929,2.148],['Rodez','12',44.350,2.575],['Millau','12',44.099,3.078],['Mende','48',44.518,3.500],['Cahors','46',44.448,1.441],['Agen','47',44.204,0.617],['Tarbes','65',43.233,0.078],['Lourdes','65',43.095,-0.046],['Bayonne','64',43.493,-1.475],['Biarritz','64',43.483,-1.558],['Mont-de-Marsan','40',43.890,-0.500],['Arcachon','33',44.661,-1.168],['Périgueux','24',45.184,0.721],['Brive-la-Gaillarde','19',45.158,1.533],['Tulle','19',45.266,1.768],['Limoges','87',45.834,1.262],['Guéret','23',46.170,1.871],['Angoulême','16',45.649,0.156],['Cognac','16',45.696,-0.329],['Saintes','17',45.746,-0.633],['La Rochelle','17',46.160,-1.152],['Rochefort','17',45.943,-0.957],['Niort','79',46.324,-0.464],['Poitiers','86',46.581,0.340],['Châtellerault','86',46.817,0.548],['La Roche-sur-Yon','85',46.670,-1.426],['Les Sables-d\'Olonne','85',46.497,-1.784],['Cholet','49',47.060,-0.879],['Angers','49',47.478,-0.563],['Saumur','49',47.260,-0.077],['Le Mans','72',48.006,0.199],['Laval','53',48.069,-0.771],['Saint-Nazaire','44',47.273,-2.214],['La Baule','44',47.287,-2.393],['Vannes','56',47.658,-2.760],['Lorient','56',47.748,-3.366],['Saint-Brieuc','22',48.514,-2.760],['Lannion','22',48.733,-3.459],['Morlaix','29',48.578,-3.827],['Saint-Malo','35',48.649,-2.026],['Dinan','22',48.455,-2.050],['Mont-Saint-Michel','50',48.636,-1.511],['Caen','14',49.182,-0.371],['Cherbourg','50',49.634,-1.622],['Le Havre','76',49.494,0.107],['Deauville','14',49.357,0.075],['Évreux','27',49.024,1.151],['Alençon','61',48.432,0.091],['Chartres','28',48.447,1.489],['Orléans','45',47.902,1.909],['Blois','41',47.586,1.336],['Châteauroux','36',46.810,1.692],['Nevers','58',46.990,3.159],['Auxerre','89',47.798,3.567],['Sens','89',48.197,3.283],['Fontainebleau','77',48.405,2.700],['Versailles','78',48.802,2.130],['Reims','51',49.258,4.032],['Épernay','51',49.043,3.960],['Amiens','80',49.894,2.296],['Beauvais','60',49.430,2.081],['Compiègne','60',49.418,2.826],['Arras','62',50.292,2.777],['Calais','62',50.951,1.858],['Dunkerque','59',51.034,2.377],['Valenciennes','59',50.358,3.523],['Metz','57',49.119,6.176],['Verdun','55',49.160,5.384],['Épinal','88',48.172,6.452],['Besançon','25',47.238,6.024],['Belfort','90',47.640,6.863],['Montbéliard','25',47.510,6.798],['Chalon-sur-Saône','71',46.781,4.853],['Beaune','21',47.024,4.840],['Le Creusot','71',46.805,4.416],['Autun','71',46.951,4.299],['Paray-le-Monial','71',46.452,4.117],['Dole','39',47.093,5.490],['Lons-le-Saunier','39',46.675,5.555],['Pontarlier','25',46.904,6.355],['Lausanne','CH',46.520,6.633],['Luxembourg','LU',49.612,6.130],['Bruxelles','BE',50.850,4.352],['Liège','BE',50.633,5.568],['Anvers','BE',51.220,4.400],['Bruges','BE',51.209,3.225],['Charleroi','BE',50.411,4.444],['Namur','BE',50.467,4.867],['Gand','BE',51.054,3.722],['Spa','BE',50.492,5.865]];
+  var HOME=[46.122,3.426];
+  var REF={macon:[46.306,4.829],bourges:[47.081,2.398],stetienne:[45.439,4.387],lyon:[45.764,4.836],grenoble:[45.188,5.725],valence:[44.933,4.892],paris:[48.857,2.352],rouen:[49.443,1.099],lille:[50.629,3.057],dijon:[47.322,5.041],troyes:[48.297,4.074],nancy:[48.693,6.184],mulhouse:[47.750,7.336],colmar:[48.079,7.358],strasbourg:[48.573,7.752],tours:[47.394,0.685],nantes:[47.218,-1.553],rennes:[48.117,-1.678],quimper:[47.996,-4.102],brest:[48.390,-4.486],bordeaux:[44.838,-0.579],montauban:[44.018,1.355],pau:[43.295,-0.371],montpellier:[43.611,3.877],perpignan:[42.699,2.895],nimes:[43.837,4.360],avignon:[43.949,4.806],marseille:[43.296,5.370],nice:[43.710,7.262]};
+  DEST.forEach(function(d){var r=REF[d.k];if(!r)return;var m=d.n.match(/^([^(]+?)(?: et [^(]*)?(?: \(([0-9AB]+)\))?$/);var nm=(m?m[1]:d.n).trim(),dp=m&&m[2]?m[2]:'';if(d.k==='macon'||!CITIES.some(function(c){return c[0]===nm;}))CITIES.push([nm,dp||'FR',r[0],r[1]]);});
+  function hav(a,b){var R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;var x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(x));}
+  function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+  function cityLabel(c){return c[0]+' ('+c[1]+')';}
+  function findCity(txt){
+    var q=norm(txt);if(!q)return null;
+    var ex=CITIES.filter(function(c){return norm(cityLabel(c))===q||norm(c[0])===q;});
+    if(ex.length)return ex[0];
+    var st=CITIES.filter(function(c){return norm(c[0]).indexOf(q)===0;});
+    return st.length===1?st[0]:null;
+  }
+  /* estimation : on part du péage connu de la destination de référence la plus proche, puis on ajuste avec ~0,09 €/km */
+  function cityEstimate(c){
+    var pt=[c[2],c[3]],road=hav(HOME,pt)*1.25;
+    var best=null,bd=1e9;
+    DEST.forEach(function(d){var r=REF[d.k];if(!r)return;var x=hav(pt,r);if(x<bd){bd=x;best=d;}});
+    if(best&&bd<15)return {km:best.km||Math.round(road/5)*5,c:best.c,near:best.n};
+    var toll;
+    if(c[1]==='BE'){return {km:Math.round(road/5)*5,c:33.1,near:'Lille (péage jusqu\'à la frontière, autoroutes belges gratuites)'};}
+    if(best){
+      var bkm=best.km||hav(HOME,REF[best.k])*1.25;
+      toll=best.c+(road-bkm)*0.09;
+      if(best.c===0&&bd<60)toll=Math.max(0,toll);
+    } else toll=road*0.09;
+    return {km:Math.round(road/5)*5,c:Math.max(0,Math.round(toll*10)/10),near:best?best.n:''};
+  }
+  function destOf(){
+    if(S.trip.dest==='city'){var c=findCity(S.trip.city);if(!c)return null;var e=cityEstimate(c);return {k:'city',n:cityLabel(c),c:e.c,m:null,km:e.km,note:'Estimation à partir du trajet connu le plus proche ('+e.near+'). Vérifiez avec votre GPS.'};}
+    return DEST.filter(function(d){return d.k===S.trip.dest})[0]||null;
+  }
+  function tollOneWay(type){
+    if(S.trip.route==='free')return 0;
+    var moto=type==='moto';
+    if(S.trip.dest==='custom'){var b=num(S.trip.cKnown)>0?num(S.trip.cKnown):num(S.trip.cKm)*(num(S.trip.cRate)||0.10);return moto?b*0.6:b;}
+    var d=destOf();if(!d)return 0;
+    return moto?(d.m!=null?d.m:d.c*0.6):d.c;
+  }
+  function estToll(type){return tollOneWay(type)*(S.trip.rt==='as'?1:2);}
+
+  /* ---------- calcul ---------- */
+  function parts(v){
+    var km=num(v.km)||num(S.trip.km);
+    var energy;
+    if(num(v.real)>0){energy=num(v.real);}
+    else if(v.type==='electrique'){energy=km*num(v.conso)/100*num(v.prix);}
+    else if(v.type==='phev'){
+      var s=Math.min(100,Math.max(0,num(v.partElec)))/100;
+      energy=km*(s*num(v.consElec)/100*num(v.prixKwh)+(1-s)*num(v.conso)/100*num(v.prix));
+    } else {energy=km*num(v.conso)/100*num(v.prix);}
+    var autoT=String(v.tolls==null?'':v.tolls).trim()==='';
+    var e=toC(energy),t=autoT?toC(estToll(v.type)):toC(num(v.tolls)),o=toC(num(v.other)),w=toC(km*num(S.trip.usure));
+    return {km:km,e:e,t:t,o:o,w:w,total:e+t+o+w,real:num(v.real)>0,autoT:autoT};
+  }
+  function splitC(c,ids){
+    var n=ids.length,base=Math.floor(c/n),rem=c-base*n;
+    return ids.map(function(id,i){return [id,base+(i<rem?1:0)]});
+  }
+  function pname(id){var p=S.people.filter(function(p){return p.id===id})[0];return p?p.name:'?'}
+  function compute(){
+    var owed={},paid={},total=0,warns=[];
+    S.people.forEach(function(p){owed[p.id]=0;paid[p.id]=0});
+    S.vehicles.forEach(function(v){
+      var c=parts(v).total;total+=c;
+      var occ=occOf(v);
+      var label=v.name||'Véhicule sans nom';
+      if(!occ.length){if(c>0)warns.push(S.trip.mode==='all'?'Ajoutez les participants pour partager les frais de « '+label+' ».':'« '+label+' » : cochez qui voyage dedans, sinon ses frais ne sont partagés avec personne.');return;}
+      if(v.driver&&paid[v.driver]!==undefined){paid[v.driver]+=c;}
+      else if(c>0){warns.push('« '+label+' » : choisissez le conducteur qui avance les frais.');}
+      splitC(c,occ).forEach(function(x){owed[x[0]]+=x[1]});
+    });
+    S.expenses.forEach(function(x){
+      var c=toC(num(x.amount));total+=c;
+      var sp=(x.split||[]).filter(function(id){return owed[id]!==undefined});
+      var label=x.label||'Dépense sans nom';
+      if(!sp.length){if(c>0)warns.push('« '+label+' » : cochez qui partage cette dépense.');return;}
+      if(x.payer&&paid[x.payer]!==undefined){paid[x.payer]+=c;}
+      else if(c>0){warns.push('« '+label+' » : choisissez qui a payé.');}
+      splitC(c,sp).forEach(function(y){owed[y[0]]+=y[1]});
+    });
+    var bal={},debt=[],cred=[];
+    S.people.forEach(function(p){
+      var b=paid[p.id]-owed[p.id];bal[p.id]=b;
+      if(b<0)debt.push({id:p.id,a:-b});else if(b>0)cred.push({id:p.id,a:b});
+    });
+    debt.sort(function(a,b){return b.a-a.a});cred.sort(function(a,b){return b.a-a.a});
+    var tr=[],i=0,j=0;
+    while(i<debt.length&&j<cred.length){
+      var m=Math.min(debt[i].a,cred[j].a);
+      if(m>0)tr.push({from:debt[i].id,to:cred[j].id,a:m});
+      debt[i].a-=m;cred[j].a-=m;
+      if(debt[i].a===0)i++;
+      if(cred[j].a===0)j++;
+    }
+    return {owed:owed,paid:paid,bal:bal,total:total,tr:tr,warns:warns};
+  }
+
+  /* ---------- rendu récapitulatif ---------- */
+  function renderSummary(){
+    var r=compute(),n=S.people.length;
+    $('#total').textContent=eur(r.total);
+    $('#avg').textContent=n?eur(Math.round(r.total/n)):'–';
+    var trEl=$('#transfers');
+    if(!n){trEl.innerHTML='<p class="muted">Ajoutez les participants pour calculer les remboursements.</p>';}
+    else if(!r.tr.length){trEl.innerHTML='<p class="muted">Rien à rembourser pour le moment.</p>';}
+    else{trEl.innerHTML='<ul class="transfers">'+r.tr.map(function(t){
+      return '<li><span>'+esc(pname(t.from))+' rembourse '+esc(pname(t.to))+'</span><b>'+eur(t.a)+'</b></li>';}).join('')+'</ul>';}
+    var rows=S.people.map(function(p){
+      var b=r.bal[p.id];
+      var pill=b>0?'<span class="pill plus">reçoit '+eur(b)+'</span>':b<0?'<span class="pill minus">doit '+eur(-b)+'</span>':'<span class="pill zero">à l\'équilibre</span>';
+      return '<tr><td>'+esc(p.name)+'</td><td>'+eur(r.owed[p.id])+'</td><td>'+eur(r.paid[p.id])+'</td><td>'+pill+'</td></tr>';
+    }).join('');
+    $('#balTable').innerHTML=n?'<thead><tr><th scope="col">Participant</th><th scope="col">Sa part</th><th scope="col">A avancé</th><th scope="col">Solde</th></tr></thead><tbody>'+rows+'</tbody>':'';
+    $('#warns').innerHTML=r.warns.map(function(w){return '<p class="warn">'+esc(w)+'</p>'}).join('');
+    S.vehicles.forEach(function(v){
+      var el=document.querySelector('[data-meta="'+v.id+'"]');if(!el)return;
+      var p=parts(v),occ=occOf(v).length;
+      el.textContent=p.total>0?'Coût estimé : '+eur(p.total)+' (carburant ou recharge '+eur(p.e)+(p.t?', péages '+eur(p.t):'')+(p.o?', autres '+eur(p.o):'')+(p.w?', usure '+eur(p.w):'')+')':'Choisissez la destination pour voir le coût.';
+    });
+  }
+  function changed(){save();renderSummary();}
+
+  /* ---------- la sortie ---------- */
+  function renderTrip(){
+    $('#tripName').value=S.trip.name||'';$('#tripDate').value=S.trip.date||'';
+    $('#tripKm').value=S.trip.km||'';$('#tripMode').value=S.trip.mode||'all';$('#tripWear').value=S.trip.usure||'';
+    $('#exampleBanner').hidden=!S.example;
+  }
+  [['#tripName','name'],['#tripDate','date'],['#tripKm','km'],['#tripWear','usure']].forEach(function(x){
+    $(x[0]).addEventListener('input',function(e){S.trip[x[1]]=e.target.value;changed();});
+  });
+
+  $('#tripMode').addEventListener('input',function(e){S.trip.mode=e.target.value;renderVehicles();changed();});
+
+  /* ---------- péages : interface ---------- */
+  function renderToll(){
+    var sel=$('#tollDest');
+    if(!sel.options.length){
+      var groups=[],html='<option value="">Choisir une destination…</option>';
+      DEST.forEach(function(d){if(groups.indexOf(d.g)<0)groups.push(d.g);});
+      groups.forEach(function(g){html+='<optgroup label="'+esc(g)+'">'+DEST.filter(function(d){return d.g===g}).map(function(d){return '<option value="'+d.k+'">'+esc(d.n)+'</option>'}).join('')+'</optgroup>';});
+      html+='<optgroup label="Autre"><option value="city">Autre ville (je tape son nom)</option><option value="custom">Autre destination (je saisis le péage)</option></optgroup>';
+      sel.innerHTML=html;
+    }
+    sel.value=S.trip.dest||'';
+    $('#tollRt').value=S.trip.rt==='as'?'as':'ar';
+    $('#tollRoute').value=S.trip.route==='free'?'free':'auto';
+    var ci=S.trip.dest==='city';$('#cityWrap').hidden=!ci;
+    if(!$('#cityList').children.length)$('#cityList').innerHTML=CITIES.map(function(c){return '<option value="'+esc(cityLabel(c))+'">';}).join('');
+    $('#tollCity').value=S.trip.city||'';
+    var cu=S.trip.dest==='custom';
+    $('#cKmWrap').hidden=!cu;$('#cRateWrap').hidden=!cu;$('#cKnownWrap').hidden=!cu;$('#tollCKnown').value=S.trip.cKnown||'';
+    $('#tollCKm').value=S.trip.cKm||'';$('#tollCRate').value=S.trip.cRate||'';
+    var info=$('#tollInfo');
+    var rt=S.trip.rt==='as'?1:2,lab=rt===2?'aller-retour':'aller simple';
+    if(S.trip.route==='free'){info.textContent='Sans péage : 0 €. Le trajet est en général plus long, ajustez la distance si besoin.';return;}
+    if(ci&&!destOf()){info.textContent=S.trip.city?'Ville non trouvée dans la liste. Choisissez une suggestion, ou utilisez « Autre destination » pour saisir le péage.':'Tapez le nom de la ville : une liste de suggestions apparaît.';return;}
+    if(!S.trip.dest){info.textContent='Choisissez une destination : la distance et le péage se remplissent tout seuls.';return;}
+    var d=destOf();
+    info.textContent='Péage estimé, '+lab+' : '+eur(toC(estToll('essence')))+' en voiture, '+eur(toC(estToll('moto')))+' en moto.'+(d&&d.note?' '+d.note:'');
+  }
+  function applyKm(){var d=destOf();if(d&&d.km){S.trip.km=String(d.km*(S.trip.rt==='as'?1:2));renderTrip();}}
+  function tollChanged(){renderToll();renderVehicles();changed();}
+  $('#tollDest').addEventListener('input',function(e){S.trip.dest=e.target.value;applyKm();tollChanged();});
+  $('#tollRt').addEventListener('input',function(e){S.trip.rt=e.target.value;applyKm();tollChanged();});
+  $('#tollCity').addEventListener('input',function(e){S.trip.city=e.target.value;var c=findCity(e.target.value);if(c){applyKm();}var inf=$('#tollInfo');renderVehicles();changed();var d=destOf();inf.textContent=d?'Péage estimé, '+(S.trip.rt==='as'?'aller simple':'aller-retour')+' : '+eur(toC(estToll('essence')))+' en voiture, '+eur(toC(estToll('moto')))+' en moto. '+d.note:'Tapez le nom de la ville : une liste de suggestions apparaît.';});
+  $('#tollRoute').addEventListener('input',function(e){S.trip.route=e.target.value;tollChanged();});
+  $('#tollCKm').addEventListener('input',function(e){S.trip.cKm=e.target.value;tollChanged();});
+  $('#tollCKnown').addEventListener('input',function(e){S.trip.cKnown=e.target.value;tollChanged();});
+  $('#tollCRate').addEventListener('input',function(e){S.trip.cRate=e.target.value;tollChanged();});
+
+  /* ---------- participants ---------- */
+  function renderPeople(){
+    $('#people').innerHTML=S.people.length?S.people.map(function(p){
+      return '<span class="chip">'+esc(p.name)+'<button type="button" data-rm="'+p.id+'" aria-label="Retirer '+esc(p.name)+'">×</button></span>';
+    }).join(''):'<p class="muted">Aucun participant pour le moment.</p>';
+  }
+  $('#addPersonForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var inp=$('#newPerson'),name=inp.value.trim();if(!name)return;
+    var id='p'+uid();
+    var everyone=S.people.map(function(p){return p.id});
+    S.expenses.forEach(function(x){
+      if(everyone.length&&everyone.every(function(i){return (x.split||[]).indexOf(i)>-1}))x.split.push(id);
+    });
+    S.people.push({id:id,name:name});
+    inp.value='';
+    renderAll();save();inp.focus();
+  });
+  $('#people').addEventListener('click',function(e){
+    var b=e.target.closest('[data-rm]');if(!b)return;
+    var id=b.getAttribute('data-rm');
+    S.people=S.people.filter(function(p){return p.id!==id});
+    S.vehicles.forEach(function(v){v.occ=(v.occ||[]).filter(function(i){return i!==id});if(v.driver===id)v.driver='';});
+    S.expenses.forEach(function(x){x.split=(x.split||[]).filter(function(i){return i!==id});if(x.payer===id)x.payer='';});
+    renderAll();save();
+  });
+
+  /* ---------- véhicules ---------- */
+  function opts(sel){
+    return '<option value="">Choisir…</option>'+S.people.map(function(p){
+      return '<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+esc(p.name)+'</option>';}).join('');
+  }
+  function fld(id,label,f,val,ph){
+    return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" data-f="'+f+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(val)+'"'+(ph?' placeholder="'+ph+'"':'')+'></div>';
+  }
+  function picks(list,sel,attr,idp){
+    if(!list.length)return '<p class="muted">Ajoutez d\'abord des participants.</p>';
+    return '<div class="picks">'+list.map(function(p){
+      return '<label class="pick"><input type="checkbox" '+attr+'="'+p.id+'"'+((sel||[]).indexOf(p.id)>-1?' checked':'')+'><span>'+esc(p.name)+'</span></label>';
+    }).join('')+'</div>';
+  }
+  function renderVehicles(){
+    $('#vehicles').innerHTML=S.vehicles.length?S.vehicles.map(function(v){
+      var T=TYPES[v.type]||TYPES.essence,id=v.id;
+      var tf=fld(id+'_c',T.cl,'conso',v.conso)+fld(id+'_p',T.pl,'prix',v.prix);
+      if(v.type==='phev')tf+=fld(id+'_ce','Consommation électrique (kWh aux 100 km)','consElec',v.consElec)+fld(id+'_pk','Prix du kWh (€)','prixKwh',v.prixKwh)+fld(id+'_pe','Part du trajet en électrique (%)','partElec',v.partElec);
+      return '<article class="card" data-v="'+id+'">'+
+        '<div class="veh-head"><input type="text" data-f="name" aria-label="Nom du véhicule" placeholder="Ex. voiture de Marc" value="'+esc(v.name)+'"><button type="button" class="ghost" data-delv="'+id+'">Supprimer</button></div>'+
+        '<div class="grid">'+
+          '<div class="field"><label for="'+id+'_d">Qui conduit ?</label><select id="'+id+'_d" data-f="driver">'+opts(v.driver)+'</select></div>'+
+          '<div class="field"><label for="'+id+'_t">Type de véhicule</label><select id="'+id+'_t" data-f="type">'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'"'+(k===v.type?' selected':'')+'>'+TYPES[k].label+'</option>'}).join('')+'</select></div>'+
+        '</div>'+
+        (S.trip.mode==='occ'?'<fieldset><legend>Qui voyage dans ce véhicule ?</legend>'+picks(S.people,v.occ,'data-occ')+'</fieldset>':'')+
+        '<p class="meta" data-meta="'+id+'"></p>'+
+        '<details><summary>Modifier les détails</summary><div class="grid" style="margin-top:12px">'+
+          tf+
+          fld(id+'_to','Péages (€), vide = estimation','tolls',v.tolls,(function(){var q=estToll(v.type);return q>0?'estimé '+q.toFixed(2).replace('.',','):'0';})())+
+          fld(id+'_o','Parking et autres (€)','other',v.other,'0')+
+          fld(id+'_r','Montant réel du plein ou de la recharge (€)','real',v.real,'facultatif')+
+          fld(id+'_k','Km de ce véhicule (vide = distance totale)','km',v.km,'comme la sortie')+
+        '</div></details>'+
+      '</article>';
+    }).join(''):'<p class="muted">Ajoutez une ligne par véhicule utilisé pendant la sortie.</p>';
+  }
+  function vOf(el){var a=el.closest('[data-v]');if(!a)return null;var id=a.getAttribute('data-v');return S.vehicles.filter(function(v){return v.id===id})[0]||null;}
+  $('#vehicles').addEventListener('input',function(e){
+    var v=vOf(e.target),f=e.target.getAttribute('data-f');if(!v||!f)return;
+    if(f==='type'){
+      var T=TYPES[e.target.value];v.type=e.target.value;
+      v.conso=String(T.conso);v.prix=String(T.prix);
+      if(T.consElec){v.consElec=String(T.consElec);v.prixKwh=String(T.prixKwh);v.partElec=String(T.partElec);}
+      renderVehicles();changed();return;
+    }
+    if(f==='driver'){
+      v.driver=e.target.value;
+      if(v.driver&&(v.occ||[]).indexOf(v.driver)<0){v.occ=(v.occ||[]).concat(v.driver);renderVehicles();}
+      changed();return;
+    }
+    v[f]=e.target.value;changed();
+  });
+  $('#vehicles').addEventListener('change',function(e){
+    var id=e.target.getAttribute('data-occ');if(!id)return;
+    var v=vOf(e.target);if(!v)return;
+    v.occ=v.occ||[];var i=v.occ.indexOf(id);
+    if(e.target.checked&&i<0)v.occ.push(id);
+    if(!e.target.checked&&i>-1)v.occ.splice(i,1);
+    changed();
+  });
+  $('#vehicles').addEventListener('click',function(e){
+    var b=e.target.closest('[data-delv]');if(!b)return;
+    var id=b.getAttribute('data-delv');
+    S.vehicles=S.vehicles.filter(function(v){return v.id!==id});
+    renderVehicles();changed();
+  });
+  $('#addVeh').addEventListener('click',function(){
+    var T=TYPES.essence;
+    S.vehicles.push({id:'v'+uid(),name:'',driver:'',type:'essence',conso:String(T.conso),prix:String(T.prix),tolls:'',other:'',real:'',km:'',occ:[]});
+    renderVehicles();changed();
+    var cards=document.querySelectorAll('#vehicles .veh-head input');if(cards.length)cards[cards.length-1].focus();
+  });
+
+  /* ---------- dépenses communes ---------- */
+  function renderExpenses(){
+    $('#expenses').innerHTML=S.expenses.length?S.expenses.map(function(x){
+      var id=x.id;
+      return '<article class="card" data-e="'+id+'">'+
+        '<div class="veh-head"><input type="text" data-f="label" aria-label="Intitulé de la dépense" placeholder="Hôtel, repas, remorque…" value="'+esc(x.label)+'"><button type="button" class="ghost" data-dele="'+id+'">Supprimer</button></div>'+
+        '<div class="grid">'+
+          fld(id+'_a','Montant (€)','amount',x.amount,'0')+
+          '<div class="field"><label for="'+id+'_py">Payé par</label><select id="'+id+'_py" data-f="payer">'+opts(x.payer)+'</select></div>'+
+        '</div>'+
+        '<fieldset><legend>Partagé entre</legend>'+picks(S.people,x.split,'data-split')+'</fieldset>'+
+      '</article>';
+    }).join(''):'<p class="muted">Aucune dépense commune.</p>';
+  }
+  function eOf(el){var a=el.closest('[data-e]');if(!a)return null;var id=a.getAttribute('data-e');return S.expenses.filter(function(x){return x.id===id})[0]||null;}
+  $('#expenses').addEventListener('input',function(e){
+    var x=eOf(e.target),f=e.target.getAttribute('data-f');if(!x||!f)return;
+    x[f]=e.target.value;changed();
+  });
+  $('#expenses').addEventListener('change',function(e){
+    var id=e.target.getAttribute('data-split');if(!id)return;
+    var x=eOf(e.target);if(!x)return;
+    x.split=x.split||[];var i=x.split.indexOf(id);
+    if(e.target.checked&&i<0)x.split.push(id);
+    if(!e.target.checked&&i>-1)x.split.splice(i,1);
+    changed();
+  });
+  $('#expenses').addEventListener('click',function(e){
+    var b=e.target.closest('[data-dele]');if(!b)return;
+    var id=b.getAttribute('data-dele');
+    S.expenses=S.expenses.filter(function(x){return x.id!==id});
+    renderExpenses();changed();
+  });
+  $('#addExp').addEventListener('click',function(){
+    S.expenses.push({id:'e'+uid(),label:'',amount:'',payer:'',split:S.people.map(function(p){return p.id})});
+    renderExpenses();changed();
+    var c=document.querySelectorAll('#expenses .veh-head input');if(c.length)c[c.length-1].focus();
+  });
+
+  /* ---------- copie et remise à zéro ---------- */
+  function summaryText(){
+    var r=compute(),L=[];
+    L.push((S.trip.name||'Sortie')+(S.trip.date?' ('+S.trip.date.split('-').reverse().join('/')+')':''));
+    L.push('Total : '+eur(r.total)+' pour '+S.people.length+' participant'+(S.people.length>1?'s':''));
+    L.push('');L.push('Remboursements :');
+    if(!r.tr.length)L.push('- aucun');
+    r.tr.forEach(function(t){L.push('- '+pname(t.from)+' → '+pname(t.to)+' : '+eur(t.a));});
+    L.push('');L.push('Détail par véhicule :');
+    S.vehicles.forEach(function(v){var p=parts(v);L.push('- '+(v.name||'Véhicule')+' ('+(v.driver?pname(v.driver):'sans conducteur')+') : '+eur(p.total)+' dont énergie '+eur(p.e)+', péages '+eur(p.t));});
+    if(S.expenses.length){L.push('');L.push('Dépenses communes :');
+      S.expenses.forEach(function(x){L.push('- '+(x.label||'Dépense')+' : '+eur(toC(num(x.amount)))+(x.payer?' (payé par '+pname(x.payer)+')':''));});}
+    return L.join('\n');
+  }
+  $('#copyBtn').addEventListener('click',function(){
+    var txt=summaryText(),out=$('#copyOut'),btn=$('#copyBtn');
+    function fallback(){
+      out.innerHTML='<p class="muted">Sélectionnez le texte ci-dessous puis copiez-le.</p><textarea readonly id="copyArea" aria-label="Récapitulatif à copier"></textarea>';
+      var ta=$('#copyArea');ta.value=txt;ta.focus();ta.select();
+    }
+    try{
+      navigator.clipboard.writeText(txt).then(function(){
+        out.innerHTML='';btn.textContent='Copié';setTimeout(function(){btn.textContent='Copier le récapitulatif';},2000);
+      },fallback);
+    }catch(err){fallback();}
+  });
+  var resetTimer=null;
+  $('#resetBtn').addEventListener('click',function(){
+    var b=$('#resetBtn');
+    if(!resetTimer){
+      b.textContent='Confirmer : effacer véhicules et dépenses ?';
+      resetTimer=setTimeout(function(){resetTimer=null;b.textContent='Nouvelle sortie';},5000);
+      return;
+    }
+    clearTimeout(resetTimer);resetTimer=null;b.textContent='Nouvelle sortie';
+    S={example:false,trip:{name:'',date:'',km:'',usure:'',mode:(S.trip&&S.trip.mode)||'all'},people:S.example?[]:S.people,vehicles:[],expenses:[]};
+    renderAll();save();
+  });
+
+  $('#exampleBtn').addEventListener('click',function(){S=seed();renderAll();save();});
+  function renderAll(){renderTrip();renderToll();renderPeople();renderVehicles();renderExpenses();renderSummary();}
+  renderAll();
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body>
+</html>
