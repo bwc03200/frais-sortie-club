@@ -32,7 +32,7 @@ h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:.0
 </head>
 <body>
 <style>
-.wrap{max-width:720px;margin:0 auto;padding:18px 16px 56px;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 56px;display:flex;flex-direction:column;gap:32px}
 .kicker{font-family:var(--display);font-weight:600;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 h1{font-size:2rem;line-height:1.05;font-weight:700}
 .lead{color:var(--muted);margin:6px 0 0;max-width:60ch}
@@ -86,7 +86,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}
 h2{display:flex;align-items:center;gap:10px}
 .step{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:1rem}
 details{border-top:1px solid var(--line);padding-top:10px}
-summary{cursor:pointer;color:var(--accent-ink);font-weight:600;min-height:32px;display:flex;align-items:center}
+summary{cursor:pointer;color:var(--accent-ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 a{color:var(--accent-ink)}
 textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:.9rem}
@@ -106,7 +106,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
     <div class="people-list" id="people"></div>
     <form class="add-row" id="addPersonForm">
       <input id="newPerson" type="text" placeholder="Prénom" aria-label="Prénom du participant à ajouter" autocomplete="off">
-      <button type="submit" class="primary">Ajouter</button>
+      <button type="submit">Ajouter</button>
     </form>
   </section>
 
@@ -136,7 +136,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
   </section>
 
   <section aria-labelledby="h-veh" style="display:flex;flex-direction:column;gap:12px">
-    <div class="sec-head"><h2 id="h-veh"><span class="step">3</span>Qui conduit quoi ?</h2><button type="button" class="primary" id="addVeh">Ajouter un véhicule</button></div>
+    <div class="sec-head"><h2 id="h-veh"><span class="step">3</span>Qui conduit quoi ?</h2><button type="button" id="addVeh">Ajouter un véhicule</button></div>
     <div id="vehicles" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
 
@@ -159,7 +159,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
       <div class="scroll" style="margin-top:10px"><table class="bal" id="balTable"></table></div>
     </details>
     <div class="add-row">
-      <button type="button" class="primary" id="copyBtn">Copier le récapitulatif</button>
+      <button type="button" class="primary" id="copyBtn" style="flex:1;min-height:56px">Copier le récapitulatif</button>
     </div>
     <div id="copyOut"></div>
   </section>
@@ -590,7 +590,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
     }
     try{
       navigator.clipboard.writeText(txt).then(function(){
-        out.innerHTML='';btn.textContent='Copié';setTimeout(function(){btn.textContent='Copier le récapitulatif';},2000);
+        out.innerHTML='';btn.textContent='Copié ! Collez-le au groupe';setTimeout(function(){btn.textContent='Copier le récapitulatif';},2000);
       },fallback);
     }catch(err){fallback();}
   });
